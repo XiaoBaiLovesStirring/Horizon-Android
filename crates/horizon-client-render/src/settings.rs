@@ -485,7 +485,12 @@ impl Settings {
             shader_packs: Vec::new(),
             shader_options: None,
             auto_jump: f.bool("autoJump"),
-            language: f.string("lang"),
+            // A fresh install has no `lang` in options.txt: this build is Chinese by
+            // default, and the language screen still switches it.
+            language: {
+                let lang = f.string("lang");
+                if lang.is_empty() { "zh_cn".to_owned() } else { lang }
+            },
             force_unicode: f.bool("forceUnicodeFont"),
             japanese_glyphs: f.bool("japaneseGlyphVariants"),
             chat_visibility: f.int("chatVisibility") as u8,
