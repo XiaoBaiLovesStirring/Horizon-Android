@@ -198,7 +198,8 @@ static TABLE: LazyLock<Vec<Def>> = LazyLock::new(|| {
         def("resourcePacks", List, V::List(Vec::new())),
         def("incompatibleResourcePacks", List, V::List(Vec::new())),
         def("lastServer", PS, V::Str(String::new())),
-        def("lang", PS, V::Str("en_us".into())),
+        // Chinese by default: a fresh install starts in zh_cn and the language screen switches it.
+        def("lang", PS, V::Str("zh_cn".into())),
         id("chatVisibility", 3, 0),
         u("chatOpacity", 1.0),
         u("chatLineSpacing", 0.0),
