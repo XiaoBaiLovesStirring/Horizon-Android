@@ -26,8 +26,23 @@ def main():
     entry = next((v for v in catalog["versions"] if v["id"] == version), None)
     if entry is None:
         raise SystemExit(f"Mojang does not list Minecraft {version}")
+    # The engine pins a published manifest: Mojang republishes the same version with
+    # different library versions (lwjgl-freetype 3.4.3 became 3.4.3-mojang-2.15.0), and
+    # the exporters ask for the pinned one's jars.
+    pins = json.loads((ROOT / "research-lock.json").read_text())["minecraft"]
     manifest_path = versions / f"{version}.json"
-    lab.download(entry["url"], manifest_path, entry["sha1"])
+    pinned = pins.get("manifest_sha1")
+    if pinned:
+        lab.download(
+            f"https://piston-meta.mojang.com/v1/packages/{pinned}/{version}.json",
+            manifest_path,
+            pinned,
+        )
+        seeded = ROOT / ".local/minecraft" / version / "manifest.json"
+        seeded.parent.mkdir(parents=True, exist_ok=True)
+        seeded.write_bytes(manifest_path.read_bytes())
+    else:
+        lab.download(entry["url"], manifest_path, entry["sha1"])
     manifest = json.loads(manifest_path.read_text())
     files = []
     for library in manifest["libraries"]:
