@@ -18,6 +18,7 @@ jobs:
     timeout-minutes: 240
     env:
       CARGO_BUILD_JOBS: '4'
+      CARGO_PROFILE_DEV_DEBUG: '0'
       CARGO_TARGET_DIR: ${{ github.workspace }}/.local/ci-target
       HORIZON_TELEMETRY_URL: 'off'
     steps:
@@ -28,39 +29,35 @@ jobs:
         with:
           distribution: temurin
           java-version: '21'
-      - name: Rust target and Android toolchain
+      - uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: '8.14'
+      - name: Install Android toolchain
         run: |
           sdkmanager="$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager"
           if [[ ! -x "$sdkmanager" ]]; then
             sdkmanager=$(find "$ANDROID_HOME/cmdline-tools" -type f -path '*/bin/sdkmanager' | sort -V | tail -n 1)
           fi
           test -x "$sdkmanager"
-          "$sdkmanager" --sdk_root="$ANDROID_HOME" 'platforms;android-36' 'build-tools;35.0.0' 'ndk;28.2.13676358'
+          "$sdkmanager" --sdk_root="$ANDROID_HOME" 'platforms;android-35' 'build-tools;35.0.0' 'ndk;28.2.13676358'
           rustup show
           rustup target add aarch64-linux-android
-          cargo install cargo-ndk --locked
-      - name: Restore caches
-        uses: actions/cache@v4
-        with:
-          path: |
-            ~/.cargo/registry
-            ~/.cargo/git
-            .local/ci-target
-          key: zh-apk-${{ runner.os }}-${{ hashFiles('Cargo.lock', 'rust-toolchain.toml') }}-${{ github.sha }}
-          restore-keys: |
-            zh-apk-${{ runner.os }}-${{ hashFiles('Cargo.lock', 'rust-toolchain.toml') }}-
-      - name: Build the localized APK
+      - name: Prepare engine inputs from official downloads
+        run: python3 tools/android_prepare.py --java-home "$JAVA_HOME"
+      - name: Build the localized public APK
         run: |
-          python3 packaging/android/build_apk.py --dev --profile fast --zip
+          python3 tools/android_build.py --abi arm64-v8a --public --profile fast \
+            --sdk "$ANDROID_HOME" --java-home "$JAVA_HOME" --gradle "$(command -v gradle)" \
+            --ndk-version 28.2.13676358 --build-tools-version 35.0.0 \
+            --dev-build "zh${GITHUB_RUN_NUMBER}" \
+            --dev-version-code "$((1000 + GITHUB_RUN_NUMBER))"
       - name: Collect artifacts
         run: |
           mkdir -p dist
-          shopt -s nullglob
-          for apk in target/android/*.apk; do
-            name="Horizon-Android-zh_CN-${GITHUB_RUN_NUMBER}-${GITHUB_SHA:0:8}-arm64-v8a.apk"
-            cp "$apk" "dist/$name"
-            sha256sum "dist/$name" >> dist/SHA256SUMS.txt
-          done
+          apk=.local/android/apk/arm64-v8a/horizon-android-public.apk
+          name="Horizon-Android-zh_CN-${GITHUB_RUN_NUMBER}-${GITHUB_SHA:0:8}-arm64-v8a.apk"
+          cp "$apk" "dist/$name"
+          sha256sum "dist/$name" > dist/SHA256SUMS.txt
           ls -la dist
       - uses: actions/upload-artifact@v4
         with:
