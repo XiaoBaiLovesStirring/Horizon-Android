@@ -1,0 +1,70 @@
+name: 汉化版 APK
+run-name: Horizon Android · 中文 · ${{ github.sha }}
+
+on:
+  push:
+    branches: [zh-cn]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+concurrency:
+  group: zh-apk-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  build:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 240
+    env:
+      CARGO_BUILD_JOBS: '4'
+      CARGO_TARGET_DIR: ${{ github.workspace }}/.local/ci-target
+      HORIZON_TELEMETRY_URL: 'off'
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '21'
+      - name: Rust target and Android toolchain
+        run: |
+          sdkmanager="$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager"
+          if [[ ! -x "$sdkmanager" ]]; then
+            sdkmanager=$(find "$ANDROID_HOME/cmdline-tools" -type f -path '*/bin/sdkmanager' | sort -V | tail -n 1)
+          fi
+          test -x "$sdkmanager"
+          "$sdkmanager" --sdk_root="$ANDROID_HOME" 'platforms;android-36' 'build-tools;35.0.0' 'ndk;28.2.13676358'
+          rustup show
+          rustup target add aarch64-linux-android
+          cargo install cargo-ndk --locked
+      - name: Restore caches
+        uses: actions/cache@v4
+        with:
+          path: |
+            ~/.cargo/registry
+            ~/.cargo/git
+            .local/ci-target
+          key: zh-apk-${{ runner.os }}-${{ hashFiles('Cargo.lock', 'rust-toolchain.toml') }}-${{ github.sha }}
+          restore-keys: |
+            zh-apk-${{ runner.os }}-${{ hashFiles('Cargo.lock', 'rust-toolchain.toml') }}-
+      - name: Build the localized APK
+        run: |
+          python3 packaging/android/build_apk.py --dev --profile fast --zip
+      - name: Collect artifacts
+        run: |
+          mkdir -p dist
+          shopt -s nullglob
+          for apk in target/android/*.apk; do
+            name="Horizon-Android-zh_CN-${GITHUB_RUN_NUMBER}-${GITHUB_SHA:0:8}-arm64-v8a.apk"
+            cp "$apk" "dist/$name"
+            sha256sum "dist/$name" >> dist/SHA256SUMS.txt
+          done
+          ls -la dist
+      - uses: actions/upload-artifact@v4
+        with:
+          name: horizon-zh-apk-${{ github.run_number }}
+          path: dist/
+          if-no-files-found: error
+          retention-days: 30
