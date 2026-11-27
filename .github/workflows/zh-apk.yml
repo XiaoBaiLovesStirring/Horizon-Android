@@ -42,6 +42,8 @@ jobs:
           "$sdkmanager" --sdk_root="$ANDROID_HOME" 'platforms;android-35' 'build-tools;35.0.0' 'ndk;28.2.13676358'
           rustup show
           rustup target add aarch64-linux-android
+      - name: Fetch every client library
+        run: python3 tools/zh_prepare_libraries.py
       - name: Prepare engine inputs from official downloads
         run: python3 tools/android_prepare.py --java-home "$JAVA_HOME"
       - name: Build the localized public APK
