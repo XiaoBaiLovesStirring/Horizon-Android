@@ -8575,6 +8575,9 @@ fn capitalize(s: &str) -> String {
 }
 
 fn wrap_text_lines(ui: &Ui, face: Face, size: f32, text: &str, max_w: f32) -> Vec<String> {
+    // Translate first: the table is keyed by the whole English sentence, and a
+    // translated sentence has no spaces for `split_whitespace` to break on.
+    let text = crate::ui_zh::localize(text);
     let mut lines = Vec::new();
     for raw_line in text.lines() {
         let trimmed = raw_line.trim();
@@ -8585,9 +8588,23 @@ fn wrap_text_lines(ui: &Ui, face: Face, size: f32, text: &str, max_w: f32) -> Ve
             continue;
         }
         let mut current = String::new();
-        for word in trimmed.split_whitespace() {
+        // Chinese has no spaces between words: wrap it one character at a time.
+        let cjk = trimmed.chars().any(|c| {
+            matches!(c as u32, 0x3000..=0x303F | 0x4E00..=0x9FFF | 0xFF00..=0xFFEF)
+        });
+        let words: Vec<&str> = if cjk {
+            let ends: Vec<usize> = trimmed.char_indices().map(|(i, c)| i + c.len_utf8()).collect();
+            let mut starts = vec![0usize];
+            starts.extend(ends.iter().copied().take(ends.len().saturating_sub(1)));
+            starts.iter().zip(&ends).map(|(&a, &b)| &trimmed[a..b]).collect()
+        } else {
+            trimmed.split_whitespace().collect()
+        };
+        for word in words {
             let candidate = if current.is_empty() {
                 word.to_owned()
+            } else if cjk {
+                format!("{current}{word}")
             } else {
                 format!("{current} {word}")
             };

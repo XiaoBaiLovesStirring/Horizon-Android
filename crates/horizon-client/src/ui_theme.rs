@@ -2341,6 +2341,7 @@ impl<'a> Ui<'a> {
     // ---- text ----
     /// The advance of `text` in dp.
     pub fn measure(&self, face: Face, size: f32, text: &str) -> f32 {
+        let text = crate::ui_zh::localize(text);
         let px = (size * self.density * 4.0).round() / 4.0;
         with_cache(self.atlas, |c| {
             let font = c.fonts.face(face);
@@ -2371,6 +2372,7 @@ impl<'a> Ui<'a> {
         color: u32,
         text: &str,
     ) -> f32 {
+        let text = crate::ui_zh::localize(text);
         let (dy, alpha) = self.stagger_transform(x, y, 60.0, line);
         let y = y + dy;
         let color = if alpha < 0.999 {
