@@ -7,12 +7,9 @@
 //! only strings that reach the screen are listed.
 use std::borrow::Cow;
 
-use horizon_client_core::lang;
-
-/// Whether the shell shows Chinese: an explicit `zh*` selection, or no
-/// language chosen yet (a fresh Android install defaults to zh_cn).
-fn chinese() -> bool {
-    lang::current().is_none_or(|l| l.code.starts_with("zh"))
+/// Whether a language code means Chinese (`zh_cn`, `zh_tw`, ...).
+pub fn is_chinese(code: &str) -> bool {
+    code.starts_with("zh")
 }
 
 /// The Chinese for a shell string, or `None` when it has no translation.
@@ -509,9 +506,9 @@ pub fn zh(text: &str) -> Option<&'static str> {
     }
 }
 
-/// `text` in the current shell language.
-pub fn localize(text: &str) -> Cow<'_, str> {
-    if !chinese() {
+/// `text` in the shell's language: Chinese when `chinese`, the original otherwise.
+pub fn localize(text: &str, chinese: bool) -> Cow<'_, str> {
+    if !chinese {
         return Cow::Borrowed(text);
     }
     // Long descriptions are drawn word-wrapped per line; the table keys are the

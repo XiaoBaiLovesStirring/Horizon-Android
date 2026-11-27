@@ -8577,7 +8577,9 @@ fn capitalize(s: &str) -> String {
 fn wrap_text_lines(ui: &Ui, face: Face, size: f32, text: &str, max_w: f32) -> Vec<String> {
     // Translate first: the table is keyed by the whole English sentence, and a
     // translated sentence has no spaces for `split_whitespace` to break on.
-    let text = horizon_client::ui_zh::localize(text);
+    let chinese = horizon_client::lang::current()
+        .is_none_or(|language| horizon_client::ui_zh::is_chinese(&language.code));
+    let text = horizon_client::ui_zh::localize(text, chinese);
     let mut lines = Vec::new();
     for raw_line in text.lines() {
         let trimmed = raw_line.trim();
