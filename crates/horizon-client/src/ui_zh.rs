@@ -753,6 +753,54 @@ pub fn zh(text: &str) -> Option<&'static str> {
         "Reset Canvas to Default Layout" => Some("画布恢复默认布局"),
         "Snap Grid" => Some("吸附网格"),
         "Tap to type" => Some("点按输入"),
+        // ---- control preset / key binding dialogs (touch_ui.rs) ----
+        "Discard" => Some("放弃"),
+        "Create New" => Some("新建"),
+        "Replace & Save" => Some("替换并保存"),
+        "Create New Preset & Save" => Some("新建预设并保存"),
+        "NEW PRESET NAME" => Some("新预设名称"),
+        "Option A: Replace existing preset (Protected)" => {
+            Some("方案 A：替换现有预设（受保护）")
+        }
+        "Option A: Replace existing preset" => Some("方案 A：替换现有预设"),
+        "OPTION B: CREATE A NEW PRESET AS..." => Some("方案 B：新建预设并另存为…"),
+        "Tap Name or Desc to type; press Enter, then tap Create New Preset." => {
+            Some("点按名称或描述输入，按回车后点「新建预设并保存」。")
+        }
+        "Default layout cannot be overwritten. Please create a new preset below." => {
+            Some("默认布局不可覆盖，请在下方新建一个预设。")
+        }
+        "Duplicate preset names are not allowed. Save to replace the current one?" => {
+            Some("不允许重名预设。是否保存并替换现有那一份？")
+        }
+        "Controls with the same name are not allowed. Save to replace the current one?" => {
+            Some("不允许同名控制方案。是否保存并替换现有那一份？")
+        }
+        "Send Custom Input — Choose Input Type" => Some("发送自定义输入 — 选择输入类型"),
+        "Send Custom Input — Full PC Keyboard (Tap or Swipe)" => {
+            Some("发送自定义输入 — 完整 PC 键盘（点按或滑动）")
+        }
+        "Send Custom Input — Mouse Buttons, Wheel & Actions" => {
+            Some("发送自定义输入 — 鼠标按键、滚轮与动作")
+        }
+        "MCPE Custom Button — Choose Exclusive Binding" => {
+            Some("MCPE 自定义按钮 — 选择独占绑定")
+        }
+        "MCPE Exclusive Keyboard Binding (Clears Mouse)" => {
+            Some("MCPE 独占键盘绑定（将清除鼠标绑定）")
+        }
+        "MCPE Exclusive Mouse/Action Binding (Clears Keyboard Binding)" => {
+            Some("MCPE 独占鼠标/动作绑定（将清除键盘绑定）")
+        }
+        "Tap any physical key, use System Keyboard, or pick from the PC layout below." => {
+            Some("可直接按任意物理键、使用系统键盘，或从下方 PC 键位中选取。")
+        }
+        "Exclusive binding: Keyboard OR Mouse (selecting one clears the other)." => {
+            Some("独占绑定：键盘或鼠标二选一（选中其一会清除另一个）。")
+        }
+        "Each GoyControl button can trigger up to 3 Keyboard or Mouse events simultaneously." => {
+            Some("每个 GoyControl 按钮最多可同时触发 3 个键盘或鼠标事件。")
+        }
         // ---- import / export dialogs (documents.rs) ----
         "Import cancelled" => Some("导入已取消"),
         "Export cancelled" => Some("导出已取消"),
@@ -1078,6 +1126,41 @@ fn pattern(text: &str) -> Option<String> {
     {
         let label = zh(label).unwrap_or(label);
         return Some(format!("压缩包不是有效的{label}包（必需文件须位于 ZIP 根目录）"));
+    }
+
+    // ---- control preset dialogs ----
+    if let Some(rest) = text.strip_prefix("Assign Event Slot #") {
+        if let Some(slot) = rest.split(' ').next() {
+            return Some(format!("分配事件槽位 #{slot} — 选择输入类型"));
+        }
+    }
+    if let Some(rest) = text.strip_prefix("Event Slot #") {
+        if let Some(slot) = rest.split(' ').next() {
+            return Some(format!("事件槽位 #{slot} — 鼠标按键、滚轮、视角与动作"));
+        }
+    }
+    if let Some(rest) = text.strip_prefix("A control preset named '") {
+        if let Some((name, _)) = rest.split_once("' already exists in ") {
+            return Some(format!("已存在名为「{name}」的控制预设，位于该样式下。"));
+        }
+        if let Some((name, _)) = rest.split_once("' already exists.") {
+            return Some(format!("已存在名为「{name}」的控制预设。"));
+        }
+    }
+    if let Some(rest) = text.strip_prefix("Save ") {
+        if let Some((style, preset)) = rest.split_once(" Layout — ") {
+            let style = zh(style).unwrap_or(style);
+            return Some(format!("保存{style}布局 — {preset}"));
+        }
+    }
+    if let Some(rest) = text.strip_prefix("Update '") {
+        if let Some((name, _)) = rest.split_once("' in controls/") {
+            return Some(format!("更新 controls/ 中的「{name}」"));
+        }
+    }
+    if let Some((head, preset)) = text.split_once(" Editor — Preset: ") {
+        let head = zh(head).unwrap_or(head);
+        return Some(format!("{head}编辑器 — 预设：{preset}"));
     }
 
     // Composed touch-control hub / inspector labels.
