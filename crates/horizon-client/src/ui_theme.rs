@@ -155,37 +155,47 @@ pub enum Icon {
 
 struct Fonts {
     faces: [FontRef<'static>; 4],
+    /// CJK fallback for characters the primary faces lack (Chinese, …).
+    cjk: FontRef<'static>,
 }
 impl Fonts {
     fn load() -> Self {
         let f = |b: &'static [u8]| FontRef::try_from_slice(b).expect("bundled font");
-        let _fallback_bricolage = (
-            f(horizon_theme::fonts::BRICOLAGE_REGULAR),
-            f(horizon_theme::fonts::BRICOLAGE_MEDIUM),
-            f(horizon_theme::fonts::BRICOLAGE_SEMIBOLD),
-        );
-        Self {
-            faces: [
-                f(horizon_theme::fonts::GOOGLE_SANS_REGULAR),
-                f(horizon_theme::fonts::GOOGLE_SANS_MEDIUM),
-                f(horizon_theme::fonts::GOOGLE_SANS_SEMIBOLD),
-                f(horizon_theme::fonts::GEIST_MONO),
-            ],
-        }
+        let faces = [
+            f(horizon_theme::fonts::GOOGLE_SANS_REGULAR),
+            f(horizon_theme::fonts::GOOGLE_SANS_MEDIUM),
+            f(horizon_theme::fonts::GOOGLE_SANS_SEMIBOLD),
+            f(horizon_theme::fonts::GEIST_MONO),
+        ];
+        let cjk = FontRef::try_from_slice(horizon_theme::fonts::CJK_FALLBACK)
+            .unwrap_or_else(|_| faces[0].clone());
+        Self { faces, cjk }
     }
     fn face(&self, f: Face) -> &FontRef<'static> {
         &self.faces[f as usize]
     }
+    /// Primary face when it covers `ch`, otherwise the CJK fallback.
+    fn pick(&self, face: Face, ch: char) -> &FontRef<'static> {
+        let primary = self.face(face);
+        if primary.glyph_id(ch).0 != 0 { primary } else { &self.cjk }
+    }
+    /// Whether `font` is the CJK fallback rather than the primary `face`.
+    fn is_cjk(&self, face: Face, font: &FontRef<'static>) -> bool {
+        !std::ptr::eq(font, self.face(face))
+    }
     /// The ab_glyph scale for an em size in pixels.
     fn scale(&self, f: Face, px: f32) -> PxScale {
-        let font = self.face(f);
+        self.scale_for(self.face(f), px)
+    }
+    fn scale_for(&self, font: &FontRef<'static>, px: f32) -> PxScale {
         let upem = font.units_per_em().unwrap_or(1000.0);
         PxScale::from(px * font.height_unscaled() / upem)
     }
 }
 #[derive(Clone, Copy, PartialEq, Eq, Hash)]
 enum Key {
-    Glyph(Face, u16, u16),
+    /// Glyph `(face, id, size, cjk fallback?)`.
+    Glyph(Face, u16, u16, bool),
     /// A quarter disc (`0`) or a quarter ring of `(radius_px, thickness_px)`.
     Corner(u16, u16),
     /// A supersampled vector icon at this pixel size.
@@ -849,15 +859,23 @@ impl Cache {
             h,
         })
     }
-    fn glyph(&mut self, atlas: &HudAtlas, face: Face, id: ab_glyph::GlyphId, px: f32) -> Cached {
+    fn glyph(
+        &mut self,
+        atlas: &HudAtlas,
+        face: Face,
+        id: ab_glyph::GlyphId,
+        px: f32,
+        cjk: bool,
+    ) -> Cached {
         let size = (px * 4.0).round() as u16;
-        let key = Key::Glyph(face, id.0, size);
+        let key = Key::Glyph(face, id.0, size, cjk);
         if let Some(c) = self.entries.get(&key) {
             return *c;
         }
-        let scale = self.fonts.scale(face, f32::from(size) / 4.0);
+        let font = if cjk { &self.fonts.cjk } else { self.fonts.face(face) };
+        let scale = self.fonts.scale_for(font, f32::from(size) / 4.0);
         let glyph = id.with_scale_and_position(scale, ab_glyph::point(0.0, 0.0));
-        let made = match self.fonts.face(face).outline_glyph(glyph) {
+        let made = match font.outline_glyph(glyph) {
             Some(outline) => {
                 let b = outline.px_bounds();
                 let (w, h) = (b.width() as u32, b.height() as u32);
@@ -1159,27 +1177,48 @@ impl<'a> Ui<'a> {
         if text.is_empty() || width <= 0.0 {
             return String::new();
         }
+        // Localize before truncating: a clipped English sentence would never
+        // match the draw-time table lookup and would stay English.
+        let chinese = crate::lang::current()
+            .is_none_or(|language| crate::ui_zh::is_chinese(&language.code));
+        let localized = crate::ui_zh::localize(text, chinese);
+        let text: &str = localized.as_ref();
         let px = (size * self.density * 4.0).round() / 4.0;
         let max_px = width * self.density;
         with_cache(self.atlas, |cache| {
-            let font = cache.fonts.face(face);
-            let scaled = font.as_scaled(cache.fonts.scale(face, px));
-            let mut total = 0.0;
-            let mut prev = None;
+            let mut total = 0.0f32;
+            let mut prev: Option<(ab_glyph::GlyphId, bool)> = None;
             for ch in text.chars() {
+                let font = cache.fonts.pick(face, ch);
+                let cjk = cache.fonts.is_cjk(face, font);
+                let scaled = font.as_scaled(cache.fonts.scale_for(font, px));
                 let id = font.glyph_id(ch);
-                if let Some(p) = prev {
-                    total += scaled.kern(p, id);
+                if let Some((pid, pcjk)) = prev {
+                    if pcjk == cjk {
+                        total += scaled.kern(pid, id);
+                    }
                 }
                 total += scaled.h_advance(id);
-                prev = Some(id);
+                prev = Some((id, cjk));
             }
             if total <= max_px {
                 return text.to_owned();
             }
             crate::ui_text::fit(text, max_px, |previous, ch| {
+                let font = cache.fonts.pick(face, ch);
+                let scaled = font.as_scaled(cache.fonts.scale_for(font, px));
                 let id = font.glyph_id(ch);
-                previous.map_or(0.0, |p| scaled.kern(font.glyph_id(p), id)) + scaled.h_advance(id)
+                let kern = previous
+                    .map(|p| {
+                        let pfont = cache.fonts.pick(face, p);
+                        if std::ptr::eq(pfont, font) {
+                            scaled.kern(pfont.glyph_id(p), id)
+                        } else {
+                            0.0
+                        }
+                    })
+                    .unwrap_or(0.0);
+                kern + scaled.h_advance(id)
             })
         })
     }
@@ -2346,17 +2385,20 @@ impl<'a> Ui<'a> {
         let text = crate::ui_zh::localize(text, chinese);
         let px = (size * self.density * 4.0).round() / 4.0;
         with_cache(self.atlas, |c| {
-            let font = c.fonts.face(face);
-            let scaled = font.as_scaled(c.fonts.scale(face, px));
-            let mut w = 0.0;
-            let mut prev = None;
+            let mut w = 0.0f32;
+            let mut prev: Option<(ab_glyph::GlyphId, bool)> = None;
             for ch in text.chars() {
+                let font = c.fonts.pick(face, ch);
+                let cjk = c.fonts.is_cjk(face, font);
+                let scaled = font.as_scaled(c.fonts.scale_for(font, px));
                 let id = font.glyph_id(ch);
-                if let Some(p) = prev {
-                    w += scaled.kern(p, id);
+                if let Some((pid, pcjk)) = prev {
+                    if pcjk == cjk {
+                        w += scaled.kern(pid, id);
+                    }
                 }
                 w += scaled.h_advance(id);
-                prev = Some(id);
+                prev = Some((id, cjk));
             }
             w / self.density
         })
@@ -2403,23 +2445,26 @@ impl<'a> Ui<'a> {
             };
             let baseline = y0 + ((box_px - (ascent - descent)) / 2.0 + ascent).round();
             let mut pen = x0;
-            let mut prev = None;
+            let mut prev: Option<(ab_glyph::GlyphId, bool)> = None;
             for ch in text.chars() {
-                let (id, advance, kern) = {
-                    let font = c.fonts.face(face);
-                    let id = font.glyph_id(ch);
-                    let f = font.as_scaled(scale);
-                    (id, f.h_advance(id), prev.map_or(0.0, |p| f.kern(p, id)))
+                let font = c.fonts.pick(face, ch);
+                let cjk = c.fonts.is_cjk(face, font);
+                let scaled = font.as_scaled(c.fonts.scale_for(font, px));
+                let id = font.glyph_id(ch);
+                let advance = scaled.h_advance(id);
+                let kern = match prev {
+                    Some((pid, pcjk)) if pcjk == cjk => scaled.kern(pid, id),
+                    _ => 0.0,
                 };
                 pen += kern;
                 if real && !ch.is_whitespace() {
-                    let g = c.glyph(atlas, face, id, px);
+                    let g = c.glyph(atlas, face, id, px, cjk);
                     if let Some(rect) = g.rect {
                         quads.push(((pen + g.left).round(), baseline + g.top, rect));
                     }
                 }
                 pen += advance;
-                prev = Some(id);
+                prev = Some((id, cjk));
             }
             (pen - x0) / density
         });
@@ -4451,7 +4496,18 @@ mod tests {
             let glyph = cache.fonts.face(Face::Regular).glyph_id('A');
             assert!(
                 cache
-                    .glyph(&atlas, Face::Regular, glyph, 16.0)
+                    .glyph(&atlas, Face::Regular, glyph, 16.0, false)
+                    .rect
+                    .is_some()
+            );
+            // Chinese falls back to the bundled CJK face instead of tofu.
+            let cjk_font = cache.fonts.pick(Face::Regular, '中');
+            assert!(cache.fonts.is_cjk(Face::Regular, cjk_font));
+            let cjk_glyph = cjk_font.glyph_id('中');
+            assert_ne!(cjk_glyph.0, 0);
+            assert!(
+                cache
+                    .glyph(&atlas, Face::Regular, cjk_glyph, 16.0, true)
                     .rect
                     .is_some()
             );

@@ -41,6 +41,11 @@ pub mod fonts {
     pub const GOOGLE_SANS_MEDIUM: &[u8] = include_bytes!("../fonts/GoogleSans-Medium.ttf");
     pub const GOOGLE_SANS_SEMIBOLD: &[u8] = include_bytes!("../fonts/GoogleSans-SemiBold.ttf");
     pub const GOOGLE_SANS_BOLD: &[u8] = include_bytes!("../fonts/GoogleSans-Bold.ttf");
+    /// CJK fallback for the shell atlas: Droid Sans Fallback subset to GB2312
+    /// hanzi, ASCII and CJK punctuation (Apache-2.0, see
+    /// `fonts/LICENSE-DroidSansFallback.txt`). Latin glyphs stay on the Google
+    /// Sans faces above; this font only serves characters they lack.
+    pub const CJK_FALLBACK: &[u8] = include_bytes!("../fonts/DroidSansFallback-zh.ttf");
 }
 
 /// The launcher's pixel icons: Pixelarticons (MIT, `icons/pixel/LICENSE-pixelarticons.txt`), 24

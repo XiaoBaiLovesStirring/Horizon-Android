@@ -502,8 +502,242 @@ pub fn zh(text: &str) -> Option<&'static str> {
         "The source supplies no checksum" => Some("来源未提供校验值"),
         "Experimental shader compatibility" => Some("实验性光影兼容"),
         "Verified Horizon Shader (.hshader)" => Some("已校验的 Horizon 光影（.hshader）"),
+        // ---- navigation / pages ----
+        "Play" => Some("游玩"),
+        "Compiler" => Some("编译器"),
+        "Resource Pack" => Some("资源包"),
+        "Packs" => Some("资源包"),
+        "Shaders" => Some("光影"),
+        "← Back" => Some("← 返回"),
+        // ---- settings overview cards ----
+        "Theme customization, profiles, DPI scale & preferences" => {
+            Some("主题自定义、配置档案、DPI 缩放与偏好")
+        }
+        // ---- wardrobe (skins / capes) ----
+        "+ Import Skin PNG" => Some("+ 导入皮肤 PNG"),
+        "+ Import Cape PNG" => Some("+ 导入披风 PNG"),
+        "Import a 64×64 PNG skin or select below" => Some("导入 64×64 PNG 皮肤，或在下方选择"),
+        "Import a 64×32 PNG cape or select below" => Some("导入 64×32 PNG 披风，或在下方选择"),
+        "Tap '+ Import Skin PNG' above to add a 64×64 skin texture from your device." => {
+            Some("点按上方“+ 导入皮肤 PNG”，从设备添加 64×64 皮肤贴图。")
+        }
+        "Tap '+ Import Cape PNG' above to add a 64×32 cape texture from your device." => {
+            Some("点按上方“+ 导入披风 PNG”，从设备添加 64×32 披风贴图。")
+        }
+        "Cloud Cape · Tap to activate" => Some("云端披风 · 点按启用"),
+        "Local Cape PNG · Tap to equip" => Some("本地披风 PNG · 点按装备"),
+        "Local Skin PNG · Tap to equip" => Some("本地皮肤 PNG · 点按装备"),
+        "Local Gallery · Currently applied" => Some("本地图库 · 当前已应用"),
+        "3D Cape View" => Some("3D 披风预览"),
+        "Active" => Some("使用中"),
+        // ---- Play bento card ----
+        "Official Horizon Mods • In-Process Engine" => Some("官方 Horizon 模组 • 进程内引擎"),
+        "RELEASE HIGHLIGHTS — MINECRAFT 26.3 • HORIZON ANDROID" => {
+            Some("版本亮点 — MINECRAFT 26.3 • HORIZON 安卓版")
+        }
+        "• Downloads official Minecraft 26.3 assets directly from Mojang with 6-step verification" => {
+            Some("• 直接从 Mojang 下载官方 Minecraft 26.3 资源，经过 6 步校验")
+        }
+        "• Hardware Vulkan GPU batching, Vulkan compatibility & experimental OpenGL ES rendering" => {
+            Some("• 硬件 Vulkan GPU 批处理、Vulkan 兼容模式与实验性 OpenGL ES 渲染")
+        }
+        "• Full MCPE & GoyControl touch studio with file manager import/export & Microsoft sign-in" => {
+            Some("• 完整 MCPE 与 GoyControl 触控工坊，支持文件管理导入导出与 Microsoft 登录")
+        }
+        "• Uncapped Max FPS (260 FPS) with Vulkan non-blocking swapchain & 120Hz+ display" => {
+            Some("• 不限帧最高 260 FPS，Vulkan 非阻塞交换链，支持 120Hz+ 屏幕")
+        }
+        "• Native horizon-port-pack compiler (.jar -> .hmod + .hnmod) & Modrinth auto-port" => {
+            Some("• 原生 horizon-port-pack 编译器（.jar -> .hmod + .hnmod）与 Modrinth 自动移植")
+        }
+        "• Google Sans typography, Jetpack Compose Material You UI & GoyControl snap-grid" => {
+            Some("• Google Sans 字体、Jetpack Compose Material You 界面与 GoyControl 吸附网格")
+        }
+        // ---- renderer modes ----
+        "Vulkan / GPU batching" => Some("Vulkan / GPU 批处理"),
+        "OpenGL ES / experimental" => Some("OpenGL ES / 实验性"),
+        "Vulkan / compatibility" => Some("Vulkan / 兼容模式"),
+        // ---- mod catalog meta lines ----
+        "Horizon Built-in • Tap for versions, Modrinth info & screenshots" => {
+            Some("Horizon 内置 • 点按查看版本、Modrinth 信息与截图")
+        }
+        "Built-in • Tap for info" => Some("内置 · 点按查看信息"),
+        "Hold Z to zoom; configurable in Options > Mods" => {
+            Some("按住 Z 缩放；可在 选项 > 模组 中配置")
+        }
+        "A configurable map in the screen corner" => Some("屏幕角落的可配置小地图"),
+        "Item recipes and uses beside the inventory" => Some("在背包旁显示物品配方与用途"),
+        "Configurable modules for the F3 debug screen" => Some("F3 调试屏幕的可配置模块"),
+        // ---- misc visible labels ----
+        "Search installed mods, packs & shaders..." => Some("搜索已安装的模组、资源包与光影…"),
+        "Sort: Name" => Some("排序：名称"),
+        "Sort: Size" => Some("排序：大小"),
+        "Sort: Status" => Some("排序：状态"),
+        "Sort: Type" => Some("排序：类型"),
+        "ON" => Some("开"),
+        "OFF" => Some("关"),
+        "On" => Some("开"),
+        "Off" => Some("关"),
+        "Fast ›" => Some("流畅 ›"),
+        "Fancy ›" => Some("精细 ›"),
+        "Unlimited ›" => Some("不限 ›"),
         _ => None,
     }
+}
+
+/// Translate composed (`format!`) strings the exact table cannot match:
+/// chips, status lines, pagination and meta tags with interpolated numbers.
+fn pattern(text: &str) -> Option<String> {
+    fn leading_int(s: &str) -> Option<(String, String)> {
+        let n: String = s.chars().take_while(|c| c.is_ascii_digit()).collect();
+        if n.is_empty() {
+            return None;
+        }
+        Some((n.clone(), s[n.len()..].to_owned()))
+    }
+    let is_int = |s: &str| !s.is_empty() && s.bytes().all(|b| b.is_ascii_digit());
+
+    // Skins (0) / Capes (0)
+    if let Some(rest) = text.strip_prefix("Skins (") {
+        if let Some(n) = rest.strip_suffix(')') {
+            return Some(format!("皮肤（{n}）"));
+        }
+    }
+    if let Some(rest) = text.strip_prefix("Capes (") {
+        if let Some(n) = rest.strip_suffix(')') {
+            return Some(format!("披风（{n}）"));
+        }
+    }
+
+    // Renderer: Vulkan / compatibility
+    if let Some(rest) = text.strip_prefix("Renderer: ") {
+        let rest = zh(rest).unwrap_or(rest);
+        return Some(format!("渲染器：{rest}"));
+    }
+
+    // Controls: MCPE (Default) (Default preset)
+    if let Some(rest) = text.strip_prefix("Controls: ") {
+        if let Some((style, preset)) = rest.rsplit_once(" (") {
+            if let Some(preset) = preset.strip_suffix(')') {
+                let style = zh(style).unwrap_or(style);
+                return Some(format!("控制：{style}（{preset}）"));
+            }
+        }
+        return Some(format!("控制：{rest}"));
+    }
+
+    // Hero sub: Minecraft 26.3 • Profile 1 • Vulkan / compatibility
+    if text.contains(" • Profile ") || text.starts_with("Profile ") {
+        let translated: Vec<String> = text
+            .split(" • ")
+            .map(|seg| {
+                if let Some(rest) = seg.strip_prefix("Profile ") {
+                    format!("档案 {rest}")
+                } else {
+                    zh(seg).unwrap_or(seg).to_owned()
+                }
+            })
+            .collect();
+        return Some(translated.join(" • "));
+    }
+    if let Some(rest) = text.strip_prefix("Profile ") {
+        return Some(format!("档案 {rest}"));
+    }
+
+    // • Active Profile Mods: 3 enabled (.hnmod / .hmod)
+    if let Some(rest) = text.strip_prefix("• Active Profile Mods: ") {
+        if let Some((n, _)) = rest.split_once(' ') {
+            if is_int(n) {
+                return Some(format!("• 当前档案模组：已启用 {n} 个（.hnmod / .hmod）"));
+            }
+        }
+    }
+
+    // • Shaders: 2 active • 60 Built-in Mods Ready
+    if let Some(rest) = text.strip_prefix("• Shaders: ") {
+        if let Some((n, _)) = rest.split_once(' ') {
+            if is_int(n) {
+                return Some(format!("• 光影：{n} 个启用 • 60 个内置模组就绪"));
+            }
+        }
+    }
+
+    // Numbered status lines.
+    if let Some((n, rest)) = leading_int(text) {
+        if rest.starts_with(" Horizon mods available") {
+            return Some(format!("{n} 个 Horizon 模组可用（每页 10 个）— 点按安装以启用"));
+        }
+        if rest.starts_with(" Horizon Native Shaders") {
+            return Some(format!("{n} 个 Horizon 原生光影（.hshader）— 点按安装以启用"));
+        }
+        if rest.starts_with(" results") {
+            return Some(format!("{n} 个结果 — 点按安装以下载"));
+        }
+    }
+
+    // Page 1 of 7  •  Showing 1–10 of 64
+    if let Some(rest) = text.strip_prefix("Page ") {
+        if let Some((a, rest)) = rest.split_once(" of ") {
+            if let Some((b, rest)) = rest.split_once("  •  Showing ") {
+                if let Some((cd, e)) = rest.rsplit_once(" of ") {
+                    if let Some((c, d)) = cd.split_once('–') {
+                        return Some(format!("第 {a} / {b} 页  •  显示 {c}–{d} / {e}"));
+                    }
+                }
+            }
+        } else if let Some((a, rest)) = rest.split_once("  •  ") {
+            if let Some((n, _)) = rest.split_once(' ') {
+                return Some(format!("第 {a} 页  •  每页 {n} 个"));
+            }
+        }
+    }
+
+    // Source • 12 downloads • Tap for versions & screenshots
+    if let Some(rest) = text.strip_suffix(" • Tap for versions & screenshots") {
+        if let Some((source, rest)) = rest.split_once(" • ") {
+            if let Some((n, _)) = rest.split_once(' ') {
+                if is_int(n) {
+                    return Some(format!("{source} • {n} 下载量 • 点按查看版本与截图"));
+                }
+            }
+        }
+    }
+    if let Some(source) = text.strip_suffix(" • Tap for versions, description & screenshots") {
+        return Some(format!("{source} • 点按查看版本、描述与截图"));
+    }
+
+    // Folder  •  3 item(s)  •  Tap to open
+    if let Some(rest) = text.strip_prefix("Folder  •  ") {
+        if let Some((n, _)) = rest.split_once(' ') {
+            if is_int(n) {
+                return Some(format!("文件夹  •  {n} 项  •  点按打开"));
+            }
+        }
+    }
+
+    // Wardrobe status lines.
+    if let Some(rest) = text.strip_prefix("Active Local: ") {
+        return Some(format!("当前本地：{rest}"));
+    }
+    if let Some(rest) = text.strip_prefix("Active Cloud Cape: ") {
+        return Some(format!("当前云端披风：{rest}"));
+    }
+    if let Some(rest) = text.strip_prefix("Cloud Profile (") {
+        if let Some(name) = rest.strip_suffix(')') {
+            return Some(format!("云端档案（{name}）"));
+        }
+    }
+
+    // Changelog header: CHANGELOG — MINECRAFT 26.3 • HORIZON ANDROID v1.0 (DOWNLOADED)
+    if text.contains("CHANGELOG") || text.contains("HORIZON ANDROID") {
+        let s = text
+            .replace("CHANGELOG —", "更新日志 —")
+            .replace("HORIZON ANDROID", "HORIZON 安卓版")
+            .replace(" (DOWNLOADED)", "（已下载）");
+        return Some(s);
+    }
+
+    None
 }
 
 /// `text` in the shell's language: Chinese when `chinese`, the original otherwise.
@@ -516,7 +750,10 @@ pub fn localize(text: &str, chinese: bool) -> Cow<'_, str> {
     // half-translated sentence.
     match zh(text) {
         Some(chinese) => Cow::Borrowed(chinese),
-        None => Cow::Borrowed(text),
+        None => match pattern(text) {
+            Some(chinese) => Cow::Owned(chinese),
+            None => Cow::Borrowed(text),
+        },
     }
 }
 
