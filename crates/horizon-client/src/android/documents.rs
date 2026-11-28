@@ -1099,6 +1099,18 @@ fn stage(request: Request, mut input: std::fs::File, name: String) -> Result<()>
                         transpiled.features.join(", ")
                     ));
                 }
+                if transpiled_msg.is_none()
+                    && matches!(ext, "jar" | "hnmod" | "mrpack" | "hpack")
+                {
+                    // The archive landed on disk, but nothing loadable came out of
+                    // it. Keep it visible yet disabled instead of claiming success.
+                    on.enabled.remove(&mod_id);
+                    on.disabled.insert(mod_id.clone());
+                    transpiled_msg = Some(format!(
+                        "Imported '{}' but Horizon could not convert it into a game mod — stored as disabled.",
+                        target.file_name().unwrap_or_default().to_string_lossy()
+                    ));
+                }
                 on.save(&request.home);
             }
             imported(

@@ -589,7 +589,6 @@ pub fn zh(text: &str) -> Option<&'static str> {
         "MCPE Controls" => Some("MCPE 控制"),
         "GoyControl HUD" => Some("GoyControl HUD"),
         "Recommended" => Some("推荐"),
-        "Controls" => Some("控制"),
         "Aiming" => Some("瞄准"),
         "Buttons" => Some("按钮"),
         "Advanced" => Some("高级"),
@@ -753,8 +752,55 @@ pub fn zh(text: &str) -> Option<&'static str> {
         "Discard & Exit" => Some("放弃并退出"),
         "Reset Canvas to Default Layout" => Some("画布恢复默认布局"),
         "Snap Grid" => Some("吸附网格"),
-        "PRESET NAME" => Some("预设名称"),
         "Tap to type" => Some("点按输入"),
+        // ---- import / export dialogs (documents.rs) ----
+        "Import cancelled" => Some("导入已取消"),
+        "Export cancelled" => Some("导出已取消"),
+        "Replace" => Some("替换"),
+        "Keep both" => Some("保留两者"),
+        "Processing package..." => Some("正在处理安装包…"),
+        "Importing file..." => Some("正在导入文件…"),
+        "Importing folder..." => Some("正在导入文件夹…"),
+        "Importing package..." => Some("正在导入安装包…"),
+        "Importing control preset..." => Some("正在导入控制预设…"),
+        "Exporting file..." => Some("正在导出文件…"),
+        "Processing file..." => Some("正在处理文件…"),
+        "Fetching file..." => Some("正在获取文件…"),
+        "File or folder exists" => Some("文件或文件夹已存在"),
+        "Content files changed. Reload packs to apply." => {
+            Some("内容文件已变更，请重新加载资源包以生效。")
+        }
+        "Choose a skin or cape PNG" => Some("选择皮肤或披风 PNG"),
+        "Choose a file to import into this folder" => Some("选择要导入此文件夹的文件"),
+        "Choose a folder to import into this directory" => Some("选择要导入此目录的文件夹"),
+        "Finish or cancel the current import first" => Some("请先完成或取消当前导入"),
+        "Android document picker is unavailable" => Some("安卓文件选择器不可用"),
+        "Android folder picker is unavailable" => Some("安卓文件夹选择器不可用"),
+        "Could not read the selected document" => Some("无法读取所选文件"),
+        "Unsupported document URI" => Some("不支持的文件地址"),
+        "Selected file has the wrong extension for this folder" => {
+            Some("所选文件扩展名与该文件夹不匹配")
+        }
+        "File already exists: choose Keep both, Replace or Cancel" => {
+            Some("文件已存在：请选择「保留两者」「替换」或「取消」")
+        }
+        "Import completed. Enable it in Installed or game settings." => {
+            Some("导入完成，请在「已安装」或游戏设置中启用。")
+        }
+        "Choose a ZIP pack, .hshader shader pack or sandboxed .hmod matching this folder" => {
+            Some("请选择与当前文件夹匹配的 ZIP 资源包、.hshader 光影包或沙箱格式 .hmod")
+        }
+        "Folder copy failed:" => Some("文件夹复制失败："),
+        "Running real Horizon Native Compiler..." => Some("正在运行 Horizon 原生编译器…"),
+        "Running real-time Horizon Native Compiler..." => Some("正在运行 Horizon 原生编译器…"),
+        "Unpacking world archive into saves/..." => Some("正在将世界存档解包到 saves/ …"),
+        "Please wait, copying files into profile directory..." => {
+            Some("请稍候，正在把文件复制到配置目录…")
+        }
+        "Select a control preset (.json) file..." => Some("选择控制预设文件（.json）…"),
+        "Choose a control preset (.json) — auto-detects MCPE or GoyControl" => {
+            Some("选择控制预设（.json）— 自动识别 MCPE 或 GoyControl")
+        }
         _ => None,
     }
 }
@@ -900,6 +946,138 @@ fn pattern(text: &str) -> Option<String> {
         if let Some(name) = rest.strip_suffix(')') {
             return Some(format!("云端档案（{name}）"));
         }
+    }
+
+    // ---- import / export pipeline (documents.rs) ----
+    if let Some(rest) = text.strip_prefix("Import failed: ") {
+        let rest = pattern(rest).unwrap_or_else(|| rest.to_owned());
+        return Some(format!("导入失败：{rest}"));
+    }
+    if let Some(rest) = text.strip_prefix("Export failed: ") {
+        let rest = pattern(rest).unwrap_or_else(|| rest.to_owned());
+        return Some(format!("导出失败：{rest}"));
+    }
+    if let Some(rest) = text.strip_prefix("Select ") {
+        if let Some(kind) = rest.strip_suffix(" file...") {
+            let kind = zh(kind).unwrap_or(kind);
+            return Some(format!("选择{kind}文件…"));
+        }
+    }
+    if let Some(rest) = text.strip_prefix("Choose a ") {
+        if let Some(kind) = rest.strip_suffix(" file") {
+            let kind = zh(kind).unwrap_or(kind);
+            return Some(format!("选择{kind}文件"));
+        }
+    }
+    if let Some(rest) = text.strip_prefix("Importing ") {
+        if let Some(kind) = rest.strip_suffix("...") {
+            if let Some(kind) = zh(kind) {
+                return Some(format!("正在导入{kind}…"));
+            }
+        }
+    }
+    if let Some(rest) = text.strip_prefix("Verifying ") {
+        if let Some(kind) = rest.strip_suffix("...") {
+            if let Some(kind) = zh(kind) {
+                return Some(format!("正在校验{kind}…"));
+            }
+        }
+    }
+    if let Some(rest) = text.strip_prefix("Importing '") {
+        if let Some((name, _)) = rest.split_once("'...") {
+            return Some(format!("正在导入「{name}」…"));
+        }
+    }
+    if let Some(rest) = text.strip_prefix("Copied ") {
+        if let Some((kib, _)) = rest.split_once(" KiB of '") {
+            return Some(format!("已复制 {kib} KiB…"));
+        }
+    }
+    if let Some(rest) = text.strip_prefix("Imported folder '") {
+        if let Some((name, _)) = rest.split_once("' successfully!") {
+            return Some(format!("已成功导入文件夹「{name}」！"));
+        }
+    }
+    if let Some(rest) = text.strip_prefix("Imported '") {
+        if let Some((name, _)) = rest.split_once("' but Horizon could not convert it") {
+            return Some(format!(
+                "已导入「{name}」，但 Horizon 无法将其转换为游戏模组 — 已存为未启用。"
+            ));
+        }
+        if let Some((name, _)) = rest.split_once("' into current folder.") {
+            return Some(format!("已将「{name}」导入当前文件夹。"));
+        }
+        if let Some((name, _)) = rest.split_once("' into ") {
+            return Some(format!("已导入「{name}」并已启用。"));
+        }
+    }
+    if let Some(rest) = text.strip_prefix("Modpack exceeds ") {
+        if let Some((mib, _)) = rest.split_once(" MiB; import its mods individually instead") {
+            return Some(format!("整合包超过 {mib} MiB，请改为逐个导入其中的模组"));
+        }
+    }
+    if let Some(rest) = text.strip_prefix("Horizon mod exceeds ") {
+        if let Some((mib, _)) = rest.split_once(" MiB; import a modpack") {
+            return Some(format!(
+                "Horizon 模组超过 {mib} MiB，内容较多时请改用整合包（.mrpack / .hpack）导入"
+            ));
+        }
+    }
+    if let Some(rest) = text.strip_prefix("horizon-port-pack: Ported '") {
+        if let Some((name, _)) = rest.split_once("' (") {
+            return Some(format!("已完成整合包「{name}」的移植，进入游戏即可使用！"));
+        }
+    }
+    if let Some(rest) = text.strip_prefix("Installed Horizon Modpack '") {
+        if let Some((name, _)) = rest.split_once("' (") {
+            return Some(format!("已安装 Horizon 整合包「{name}」，进入游戏即可使用！"));
+        }
+    }
+    if let Some(rest) = text.strip_prefix("Auto-compiled & enabled '") {
+        if let Some((name, _)) = rest.split_once("' (") {
+            return Some(format!("已自动编译并启用「{name}」，进入游戏即可使用！"));
+        }
+        if let Some((name, _)) = rest.split_once("' -> ") {
+            return Some(format!("已自动编译并启用「{name}」，进入游戏即可使用！"));
+        }
+    }
+    if text.starts_with("Porting .mrpack") {
+        return Some("正在移植 .mrpack 整合包…".into());
+    }
+    if let Some(rest) = text.strip_prefix("Imported ") {
+        if let Some((what, _)) = rest.split_once(" into ") {
+            return Some(format!("已导入 {what} 并已启用。"));
+        }
+    }
+
+    if let Some(rest) = text.strip_prefix("Folder copy failed: ") {
+        let rest = pattern(rest).unwrap_or_else(|| rest.to_owned());
+        return Some(format!("文件夹复制失败：{rest}"));
+    }
+    if let Some(rest) = text.strip_prefix("Compiling mod '") {
+        if let Some((name, _)) = rest.split_once("'...") {
+            return Some(format!("正在编译模组「{name}」…"));
+        }
+    }
+    if let Some(rest) = text.strip_prefix("Extracting world '") {
+        if let Some((name, _)) = rest.split_once("'...") {
+            return Some(format!("正在解包世界存档「{name}」…"));
+        }
+    }
+    if let Some(rest) = text.strip_prefix("Importing folder (") {
+        if let Some(counts) = rest.split(')').next() {
+            return Some(format!("正在导入文件夹（{counts}）…"));
+        }
+    }
+    if let Some(rest) = text.strip_prefix("Copying: ") {
+        return Some(format!("正在复制：{rest}"));
+    }
+    if let Some(label) = text
+        .strip_prefix("Archive is not a ")
+        .and_then(|r| r.strip_suffix(" package (required files must be at the ZIP root)"))
+    {
+        let label = zh(label).unwrap_or(label);
+        return Some(format!("压缩包不是有效的{label}包（必需文件须位于 ZIP 根目录）"));
     }
 
     // Composed touch-control hub / inspector labels.

@@ -40,6 +40,17 @@ impl Kind {
 }
 pub const MAX_INPUT: u64 = 256 << 20;
 const MAX_EXPANDED: u64 = 512 << 20;
+/// Canonical single-mod archive ceiling; bundles are exempt (see `is_modpack`).
+pub const MOD_MAX_BYTES: u64 = 128 << 20;
+/// Expanded ceiling for a single mod (a bundle may expand to `MAX_EXPANDED`).
+pub const MOD_MAX_EXPANDED: u64 = 256 << 20;
+/// Archive ceiling for a modpack bundle, which carries all nested mods.
+pub const MOD_MAX_PACK_BYTES: u64 = 512 << 20;
+/// Whether `name` is a modpack bundle that carries many nested mods.
+pub fn is_modpack(name: &str) -> bool {
+    let lower = name.to_ascii_lowercase();
+    lower.ends_with(".mrpack") || lower.ends_with(".hpack")
+}
 pub fn plain_name(name: &str) -> bool {
     !name.is_empty()
         && name.len() <= 180
@@ -65,10 +76,29 @@ pub fn validate(
         );
     }
     let file = std::fs::File::open(path)?;
-    if kind == Kind::Mods && file.metadata()?.len() > 32 << 20 {
-        return Err("Horizon mod exceeds 32 MiB".into());
+    // Modpack bundles (.mrpack / .hpack) ship every nested mod, so they are
+    // routinely hundreds of megabytes; a single mod is far smaller. Apply the
+    // single-mod ceiling only to plain mod archives.
+    let bundle = is_modpack(name);
+    let len = file.metadata()?.len();
+    if kind == Kind::Mods && bundle {
+        if len > MOD_MAX_PACK_BYTES {
+            return Err(format!(
+                "Modpack exceeds {} MiB; import its mods individually instead",
+                MOD_MAX_PACK_BYTES >> 20
+            )
+            .into());
+        }
+    } else if kind == Kind::Mods && len > MOD_MAX_BYTES {
+        return Err(
+            format!(
+                "Horizon mod exceeds {} MiB; import a modpack (.mrpack / .hpack) for large content",
+                MOD_MAX_BYTES >> 20
+            )
+            .into(),
+        );
     }
-    if file.metadata()?.len() > MAX_INPUT {
+    if !bundle && len > MAX_INPUT {
         return Err("Import exceeds 256 MiB".into());
     }
     let mut zip = zip::ZipArchive::new(file)?;
@@ -102,8 +132,14 @@ pub fn validate(
         total = total
             .checked_add(entry.size())
             .ok_or("Archive size overflow")?;
-        if total > MAX_EXPANDED || kind == Kind::Mods && total > 64 << 20 {
-            return Err("Expanded archive exceeds 512 MiB".into());
+        // Bundles may expand widely; a single mod keeps the tighter ceiling.
+        let ceiling = if kind == Kind::Mods && !bundle {
+            MOD_MAX_EXPANDED
+        } else {
+            MAX_EXPANDED
+        };
+        if total > ceiling {
+            return Err(format!("Expanded archive exceeds {} MiB", ceiling >> 20).into());
         }
         pack |= raw == "pack.mcmeta";
         native_shader |= raw == "horizon-shaders.toml";
