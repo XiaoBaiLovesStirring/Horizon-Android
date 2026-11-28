@@ -215,7 +215,15 @@ def main():
         shutil.copyfile(controls, assets / 'bedrock-controls.zip')
     key = ROOT / '.local/android/debug.keystore'
     if not key.exists():
-        run([args.java_home / 'bin' / ('keytool' + suffix), '-genkeypair', '-keystore', key, '-storepass', 'android', '-keypass', 'android', '-alias', 'androiddebugkey', '-keyalg', 'RSA', '-validity', '3650', '-dname', 'CN=Horizon Android Development'])
+        # Reuse the committed pinned development key so every build carries the
+        # same certificate and later APKs can update an existing install in
+        # place. Fall back to generating one only if the pinned file is absent.
+        pinned = ROOT / 'packaging/android/pinned-dev.keystore'
+        if pinned.is_file():
+            key.parent.mkdir(parents=True, exist_ok=True)
+            shutil.copyfile(pinned, key)
+        else:
+            run([args.java_home / 'bin' / ('keytool' + suffix), '-genkeypair', '-keystore', key, '-storepass', 'android', '-keypass', 'android', '-alias', 'androiddebugkey', '-keyalg', 'RSA', '-validity', '3650', '-dname', 'CN=Horizon Android Development'])
     gradle = args.gradle
     if gradle is None:
         candidates = list((Path.home() / '.gradle/wrapper/dists/gradle-8.14-all').glob('*/gradle-8.14/bin/gradle' + ('.bat' if os.name == 'nt' else '')))

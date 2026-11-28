@@ -581,6 +581,180 @@ pub fn zh(text: &str) -> Option<&'static str> {
         "Fast ›" => Some("流畅 ›"),
         "Fancy ›" => Some("精细 ›"),
         "Unlimited ›" => Some("不限 ›"),
+        // ---- in-game control hub (touch_ui) ----
+        "Horizon Control Hub" => Some("Horizon 控制中心"),
+        "Configure touch controls, virtual mouse & feedback" => {
+            Some("配置触控控制、虚拟鼠标与反馈")
+        }
+        "MCPE Controls" => Some("MCPE 控制"),
+        "GoyControl HUD" => Some("GoyControl HUD"),
+        "Recommended" => Some("推荐"),
+        "Controls" => Some("控制"),
+        "Aiming" => Some("瞄准"),
+        "Buttons" => Some("按钮"),
+        "Advanced" => Some("高级"),
+        // Recommended tab
+        "REAL-TIME 3D RESOLUTION & PERFORMANCE" => Some("实时 3D 分辨率与性能"),
+        "Real-Time 3D Resolution Scale (Zero-Lag)" => Some("实时 3D 分辨率缩放（零延迟）"),
+        "FAST AIM, VIRTUAL MOUSE & CONTROLS" => Some("快速瞄准、虚拟鼠标与控制"),
+        "Touch Look Sensitivity" => Some("触控视角灵敏度"),
+        "Virtual Mouse Pointer" => Some("虚拟鼠标指针"),
+        "Off by default; enable for desktop pointer in menus & inventory" => {
+            Some("默认关闭；在菜单与背包中启用桌面指针")
+        }
+        "Virtual Mouse Speed" => Some("虚拟鼠标速度"),
+        "Switch Control System" => Some("切换控制方案"),
+        "Open layout & property studio" => Some("打开布局与属性编辑器"),
+        "Send Key (Keyboard / Mouse / Action)" => Some("发送按键（键盘 / 鼠标 / 动作）"),
+        "Fast access: open 104-key PC keyboard, mouse buttons, scroll & actions" => {
+            Some("快速打开 104 键 PC 键盘、鼠标按键、滚轮与动作")
+        }
+        "In-Game Animations" => Some("游戏内动画"),
+        "Animated block textures, view bobbing, FOV transitions & menu motion" => {
+            Some("方块纹理动画、视角摆动、FOV 过渡与菜单动效")
+        }
+        // Controls tab
+        "CONTROL MODE" => Some("控制方案"),
+        "Vanilla touch controls" => Some("原版触控控制"),
+        "Custom layout & keybinds" => Some("自定义布局与按键绑定"),
+        "Open layout editor" => Some("打开布局编辑器"),
+        "Control Presets" => Some("控制预设"),
+        "POINTER, CAMERA & AIM" => Some("指针、视角与瞄准"),
+        "Windows 11 pointer; auto-shows when MCPE controls are hidden" => {
+            Some("Windows 11 指针；MCPE 控制隐藏时自动显示")
+        }
+        "Reverse vertical camera look direction" => Some("反转垂直视角方向"),
+        "Split Touch (Aim & Look)" => Some("分离触控（瞄准与视角）"),
+        "Use center crosshair instead of tap-anywhere interaction" => {
+            Some("使用中心准星，而非任意点按交互")
+        }
+        // Aiming tab
+        "AIMING, VIRTUAL MOUSE & GYROSCOPE" => Some("瞄准、虚拟鼠标与陀螺仪"),
+        "D-Pad + Crosshair/Touch" => Some("方向键 + 准星/触控"),
+        "Joystick + Crosshair" => Some("摇杆 + 准星"),
+        "Joystick + Tap to Interact" => Some("摇杆 + 点按交互"),
+        "Movement & Aim Mode" => Some("移动与瞄准模式"),
+        "Joystick Active Zone" => Some("摇杆活动区域"),
+        "Authoritative toggle for MCPE and GoyControl menus" => {
+            Some("MCPE 与 GoyControl 菜单的权威开关")
+        }
+        "Pointer Size" => Some("指针大小"),
+        "Tilt device for fine camera and bow aiming" => Some("倾斜设备以微调视角与弓箭瞄准"),
+        "Mid-Bottom Left (Anywhere)" => Some("左下中部（任意位置）"),
+        "Right Side (Ignores Buttons)" => Some("右侧（忽略按钮）"),
+        "Joystick in Absolute Place" => Some("摇杆固定在原位"),
+        "Follow Finger (Floating)" => Some("跟随手指（浮动）"),
+        // Buttons tab
+        "BUTTON SIZING, HANDEDNESS & BEHAVIOR" => Some("按钮尺寸、左右手与行为"),
+        "Global Button Scale" => Some("全局按钮缩放"),
+        "Left-Handed Layout" => Some("左手布局"),
+        "Mirror movement and action buttons horizontally" => Some("水平镜像移动与动作按钮"),
+        "Toggle Sprint" => Some("冲刺开关"),
+        "Latch sprint on tap instead of holding" => Some("点按锁定冲刺，无需长按"),
+        // Advanced tab
+        "FEEDBACK, GAMEPLAY & SHORTCUTS" => Some("反馈、玩法与快捷键"),
+        "Haptic Feedback" => Some("触感反馈"),
+        "Vibrate on block break, damage and touch button presses" => {
+            Some("破坏方块、受伤与按触控按钮时振动")
+        }
+        "Automatically jump when walking into 1-block ledges" => Some("走上 1 格高台阶时自动跳跃"),
+        "Apply Standard Menu Visibility" => Some("应用标准菜单可见性"),
+        "Reset in-game vs in-menu visibility flags for active system" => {
+            Some("重置当前方案的游戏内/菜单可见性标志")
+        }
+        "QUICK DESKTOP KEYS & CUSTOM INPUT" => Some("快捷桌面按键与自定义输入"),
+        "Send Custom Input (Keyboard / Mouse / Action)" => {
+            Some("发送自定义输入（键盘 / 鼠标 / 动作）")
+        }
+        "Open 104-key PC keyboard, mouse buttons, scroll wheel & actions" => {
+            Some("打开 104 键 PC 键盘、鼠标按键、滚轮与动作")
+        }
+        "Force Kill" => Some("强制结束"),
+        "Open Logs" => Some("打开日志"),
+        // Joystick / component inspector modal
+        "Joystick & Analog Base Inspector" => Some("摇杆与模拟基座检查器"),
+        "Customize stick knob, analog base ring, active zone & visibility" => {
+            Some("自定义摇杆头、基座圆环、活动区域与可见性")
+        }
+        "Exclusive Binding (Keyboard OR Mouse) • Icon, style & geometry" => {
+            Some("独占绑定（键盘或鼠标）• 图标、样式与几何")
+        }
+        "Customize visual style, icon badge, geometry, stroke & events" => {
+            Some("自定义视觉样式、图标角标、几何、描边与事件")
+        }
+        "Customize style, icon, opacity, shape, stroke & visibility" => {
+            Some("自定义样式、图标、透明度、形状、描边与可见性")
+        }
+        "Component Properties" => Some("组件属性"),
+        "Configure control appearance & behavior" => Some("配置控件外观与行为"),
+        "1. Stick & Style" => Some("1. 摇杆与样式"),
+        "2. Analog Base" => Some("2. 模拟基座"),
+        "3. Zone & Visibility" => Some("3. 区域与可见性"),
+        "1. Style & Colors" => Some("1. 样式与颜色"),
+        "2. Shape & Stroke" => Some("2. 形状与描边"),
+        "3. Events & Behavior" => Some("3. 事件与行为"),
+        "STICK KNOB DIMENSIONS & STROKE" => Some("摇杆头尺寸与描边"),
+        "● Style: Custom GoyControl Stick  v" => Some("● 样式：自定义 GoyControl 摇杆  v"),
+        "● Style: Default MCPE Stick  v" => Some("● 样式：默认 MCPE 摇杆  v"),
+        "Stick Size" => Some("摇杆大小"),
+        "Stick Alpha" => Some("摇杆透明度"),
+        "Stick Stroke" => Some("摇杆描边"),
+        "STICK COLOR" => Some("摇杆颜色"),
+        "● Cycle Stick Stroke Col" => Some("● 切换摇杆描边颜色"),
+        "ANALOG BASE RING GEOMETRY & INPUT MODE" => Some("模拟基座圆环几何与输入模式"),
+        "● Mode: D-Pad  v" => Some("● 模式：方向键  v"),
+        "● Mode: Analog Stick  v" => Some("● 模式：模拟摇杆  v"),
+        "Base Alpha" => Some("基座透明度"),
+        "Base Stroke" => Some("基座描边"),
+        "Base Round" => Some("基座圆角"),
+        "BASE COLOR" => Some("基座颜色"),
+        "● Cycle Base Stroke Col" => Some("● 切换基座描边颜色"),
+        "ACTIVE TOUCH ZONE & VISIBILITY RULES" => Some("活动触控区域与可见性规则"),
+        "Joystick Footprint" => Some("摇杆占比"),
+        "In Game" => Some("游戏内"),
+        "In Menu" => Some("菜单中"),
+        "Preset Vis All" => Some("预设全部可见"),
+        "Delete Joystick" => Some("删除摇杆"),
+        // Editor toolbar & control names
+        "Props" => Some("属性"),
+        "Grid: ON" => Some("网格：开"),
+        "Grid" => Some("网格"),
+        "Add" => Some("添加"),
+        "HIDDEN" => Some("已隐藏"),
+        "Movement" => Some("移动"),
+        "Sprint" => Some("疾跑"),
+        "Jump / fly up" => Some("跳跃 / 上升"),
+        "Sneak / fly down" => Some("潜行 / 下降"),
+        "Attack / mine" => Some("攻击 / 挖掘"),
+        "Use / place" => Some("使用 / 放置"),
+        "Chat" => Some("聊天"),
+        "Touch settings" => Some("触控设置"),
+        "Inventory" => Some("背包"),
+        "Debug overlay (F3)" => Some("调试界面（F3）"),
+        "Camera perspective (F5)" => Some("视角切换（F5）"),
+        "Swap hands" => Some("交换手"),
+        "Raise shield" => Some("举盾"),
+        // Button inspector statuses & preset editor
+        "Delete Button" => Some("删除按钮"),
+        "Visible: YES" => Some("可见：是"),
+        "Visible: NO" => Some("可见：否"),
+        "Mode: Toggle" => Some("模式：切换"),
+        "Mode: Hold" => Some("模式：按住"),
+        "Swipe: ON" => Some("滑动：开"),
+        "Swipe: OFF" => Some("滑动：关"),
+        "Pass-Thru: ON" => Some("透传：开"),
+        "Pass-Thru: OFF" => Some("透传：关"),
+        "Reset Shape & Scale" => Some("重置形状与缩放"),
+        "Inactive (Cleared)" => Some("未激活（已清除）"),
+        "Keyboard Key" => Some("键盘按键"),
+        "Mouse & Actions" => Some("鼠标与动作"),
+        "Clear / Unassign Slot" => Some("清除 / 解绑槽位"),
+        "Custom Preset" => Some("自定义预设"),
+        "Discard & Exit" => Some("放弃并退出"),
+        "Reset Canvas to Default Layout" => Some("画布恢复默认布局"),
+        "Snap Grid" => Some("吸附网格"),
+        "PRESET NAME" => Some("预设名称"),
+        "Tap to type" => Some("点按输入"),
         _ => None,
     }
 }
@@ -725,6 +899,42 @@ fn pattern(text: &str) -> Option<String> {
     if let Some(rest) = text.strip_prefix("Cloud Profile (") {
         if let Some(name) = rest.strip_suffix(')') {
             return Some(format!("云端档案（{name}）"));
+        }
+    }
+
+    // Composed touch-control hub / inspector labels.
+    if let Some(rest) = text.strip_prefix("Active: ") {
+        let rest = zh(rest).unwrap_or(rest);
+        return Some(format!("当前：{rest}"));
+    }
+    if let Some(rest) = text.strip_prefix("Preset: ") {
+        return Some(format!("预设：{rest}"));
+    }
+    if let Some(rest) = text.strip_prefix("MCPE Custom Button — ") {
+        return Some(format!("MCPE 自定义按钮 — {rest}"));
+    }
+    if let Some(rest) = text.strip_prefix("GoyControl Button — ") {
+        return Some(format!("GoyControl 按钮 — {rest}"));
+    }
+    if let Some(rest) = text.strip_prefix("MCPE Component — ") {
+        return Some(format!("MCPE 组件 — {rest}"));
+    }
+    if let Some(rest) = text.strip_prefix("Button: ") {
+        return Some(format!("按钮：{rest}"));
+    }
+    if let Some(rest) = text.strip_prefix("Joystick Active Zone: ") {
+        let rest = zh(rest).unwrap_or(rest);
+        return Some(format!("摇杆活动区域：{rest}"));
+    }
+    if let Some(rest) = text.strip_prefix("Active Zone: ") {
+        return Some(format!("活动区域：{rest}"));
+    }
+    if let Some(name) = text.strip_suffix(" (Drag corners/edges to resize)") {
+        return Some(format!("{name}（拖动角点/边缘调整大小）"));
+    }
+    if let Some(rest) = text.strip_prefix("Tilt Multiplier (") {
+        if let Some((pct, _)) = rest.split_once("%)") {
+            return Some(format!("倾斜倍率（{pct}%）— 点按左（−）或右（+）"));
         }
     }
 

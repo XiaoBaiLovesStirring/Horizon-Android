@@ -42,6 +42,9 @@
 *.aab
 *.keystore
 *.jks
+# Pinned development signing key: reused by every CI build so APKs update
+# in place (same certificate). It is a debug-only key with a public password.
+!packaging/android/pinned-dev.keystore
 .env
 .env.*
 !.env.example
