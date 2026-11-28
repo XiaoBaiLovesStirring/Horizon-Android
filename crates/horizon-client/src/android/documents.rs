@@ -77,6 +77,24 @@ pub fn busy() -> bool {
     s.request.is_some() || s.working || s.conflict.is_some()
 }
 
+/// Drop a request whose picker never called back. A live GUI import always has
+/// `working` set, so an untouched request with no worker is an orphan.
+fn clear_orphan_request() {
+    let mut s = STATE.lock().unwrap_or_else(|e| e.into_inner());
+    if s.request.is_some() && !s.working && s.conflict.is_none() {
+        s.request = None;
+        s.progress = None;
+    }
+}
+
+/// Make an importer failure visible instead of only writing the page status line,
+/// which is easy to miss behind a full-screen list.
+pub fn report_failure(error: &str) {
+    picker_failed(error);
+    notice(error, false);
+    log::warn!("Import: {error}");
+}
+
 pub fn conflict() -> bool {
     STATE
         .lock()
@@ -130,6 +148,10 @@ pub fn poll() -> Option<Notice> {
 }
 
 pub fn begin(kind: Kind, home: PathBuf) -> std::result::Result<(), String> {
+    // A picker that never delivered a result leaves `request` set forever, and
+    // every later tap would be rejected as "busy" with no visible picker. Retapping
+    // import is an explicit retry, so drop that orphan before checking busy().
+    clear_orphan_request();
     if busy() {
         return Err("Finish or cancel the current import first".into());
     }

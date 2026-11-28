@@ -818,22 +818,29 @@ pub fn viewport_bottom() -> Option<u32> {
             .round() as u32
     })
 }
+/// A single failed JNI attach must not disable the pickers for the whole
+/// process lifetime, so the flag is cleared before every new request.
+fn usable() -> Option<&'static Arc<Ui>> {
+    let ui = UI.get()?;
+    ui.failed.store(false, Ordering::Release);
+    Some(ui)
+}
 pub fn pick_document() -> bool {
-    let Some(ui) = UI.get().filter(|ui| !ui.failed.load(Ordering::Acquire)) else {
+    let Some(ui) = usable() else {
         return false;
     };
     ui.enqueue(Command::ImportDocument);
     true
 }
 pub fn pick_document_tree() -> bool {
-    let Some(ui) = UI.get().filter(|ui| !ui.failed.load(Ordering::Acquire)) else {
+    let Some(ui) = usable() else {
         return false;
     };
     ui.enqueue(Command::ImportFolderTree);
     true
 }
 pub fn create_document(suggested_name: &str, mime_type: &str) -> bool {
-    let Some(ui) = UI.get().filter(|ui| !ui.failed.load(Ordering::Acquire)) else {
+    let Some(ui) = usable() else {
         return false;
     };
     ui.enqueue(Command::CreateDocument(

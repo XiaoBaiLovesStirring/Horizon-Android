@@ -7323,8 +7323,17 @@ impl Launcher {
             Some(Action::Import(kind)) => {
                 crate::platform::hide();
                 let home = self.catalog.config.game_home(&self.home);
-                if let Err(e) = crate::documents::begin(kind, home) {
-                    self.catalog.status = e;
+                match crate::documents::begin(kind, home) {
+                    Ok(()) => {
+                        self.catalog.status = format!(
+                            "Android file picker opened for {} — choose a file, then come back.",
+                            kind.label()
+                        );
+                    }
+                    Err(e) => {
+                        crate::documents::report_failure(&e);
+                        self.catalog.status = e;
+                    }
                 }
             }
             Some(Action::ToggleSection(i)) => {

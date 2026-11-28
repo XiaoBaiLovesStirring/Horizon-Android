@@ -1332,6 +1332,13 @@ fn pattern(text: &str) -> Option<String> {
         }
     }
 
+    if let Some(rest) = text.strip_prefix("Android file picker opened for ") {
+        if let Some((kind, _)) = rest.split_once(" — choose a file, then come back.") {
+            let kind = zh(kind).unwrap_or(kind);
+            return Some(format!("已为{kind}打开安卓文件选择器 — 选好文件后返回即可。"));
+        }
+    }
+
     // Composed touch-control hub / inspector labels.
     if let Some(rest) = text.strip_prefix("Active: ") {
         let rest = zh(rest).unwrap_or(rest);

@@ -229,7 +229,9 @@ public final class HorizonActivity extends android.app.NativeActivity {
         if (request != 4101 && request != 4102 && request != 4103) return;
         try {
             android.net.Uri uri = (data == null) ? null : data.getData();
-            if (result == -1 && uri != null && request == 4102) {
+            // Some vendor file managers only keep a grant readable after it is
+            // persisted, even for a single import, so try it for reads too.
+            if (result == -1 && uri != null) {
                 try {
                     final int takeFlags = data.getFlags()
                             & (android.content.Intent.FLAG_GRANT_READ_URI_PERMISSION
