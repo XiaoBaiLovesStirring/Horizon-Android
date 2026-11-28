@@ -30,7 +30,9 @@ pub const STORAGE_DIR: &str = ".horizon-mod-data";
 const MAX_WASM: u64 = 32 << 20;
 
 #[derive(Clone, Debug, Deserialize, PartialEq)]
-#[serde(deny_unknown_fields)]
+// Unknown keys (e.g. `license`, a `[native]` table authors add for other
+// loaders) are ignored rather than rejected, so older or mod-written manifests
+// still import.
 pub struct Manifest {
     /// `[a-z0-9_]`, 1 to 64 characters: the mod's folder, log and settings key.
     pub id: String,
